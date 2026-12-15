@@ -1,6 +1,6 @@
 data:
   cmv:
-    source: "ncbi" # local vs ncbi database
+    source: "genbank" # local vs ncbi database
     local:
       fasta: 
       gff:

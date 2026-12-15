@@ -33,3 +33,17 @@ def get_genome_files(wc):
         else:
             files.append(f"results/{wc.combined_genome}/fasta/{genome}.{wc.filetype}")
     return files
+
+def genome_source(wc, filetype):
+    source = config["data"][wc.genome]["source"]
+    if source == "local":
+        return config["data"][wc.genome]["local"][filetype]
+    elif source == "assembly":
+        return rules.ncbi_datasets.output[filetype]
+    elif source == "genbank":
+        extensions = {"fasta": "fasta", "gff": "gff3"}
+        if filetype not in extensions:
+            raise ValueError(f"Unsupported filetype '{filetype}' for genbank genome '{wc.genome}'")
+        return f"results/{wc.genome}/genbank/{wc.genome}.{extensions[filetype]}"
+    else:
+        raise ValueError(f"Unknown source '{source}' for genome '{wc.genome}'")

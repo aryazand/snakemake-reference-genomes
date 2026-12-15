@@ -1,36 +1,23 @@
 rule efetch_accession:
     output:
-        "results/{genome}/ncbi/{genome}_accession.txt",
+        "results/{genome}/genbank/{genome}.{format}",
     log:
-        "results/{genome}/ncbi/{genome}_accession.log",
+        "results/{genome}/genbank/{genome}_{format}.log",
+    wildcard_constraints:
+        format="fasta|gff3",
     conda:
         "../envs/efetch.yml"
     params:
         genbank_id=lambda wc: config["data"][wc.genome]["ncbi"]["genbank"],
     message:
-        "get genome assembly accession from genbank id"
+        "download {wildcards.format} from genbank id"
     shell:
         """
-        esearch -db nuccore -query {params.genbank_id} 2>{log} \
-            | elink -target assembly \
-            | esummary | xtract -pattern DocumentSummary -element AssemblyAccession \
-            >{output}
-
-        # Verify we actually got something
-        if [ ! -s {output} ]; then
-            echo "ERROR: Could not resolve assembly accession for {params.genbank_id}" >&2
-            exit 1
-        fi
+        esearch -db nuccore -query {params.genbank_id} 2>{log} | efetch -format {wildcards.format} >{output} 2>>{log}
         """
 
 
 rule ncbi_datasets:
-    input:
-        branch(
-            lambda wc: config["data"][wc.genome]["ncbi"]["assembly"],
-            then=[],
-            otherwise=rules.efetch_accession.output,
-        ),
     output:
         fasta="results/{genome}/ncbi/{genome}.fasta",
         gff="results/{genome}/ncbi/{genome}.gff3",
@@ -49,13 +36,7 @@ rule ncbi_datasets:
         WORKDIR=$(mktemp -d)
         trap "rm -rf $WORKDIR" EXIT
 
-        # Determine genome assembly accession
-        if [[ -n "{params.accession}" ]]; then
-            ACCESSION="{params.accession}"
-        else
-            ACCESSION=$(tail -1 {input})
-        fi
-
+        ACCESSION="{params.accession}"
         echo "Using accession: $ACCESSION" >{log}
 
         # Download genome
@@ -75,11 +56,7 @@ rule ncbi_datasets:
 
 rule get_fasta:
     input:
-        branch(
-            lambda wc: config["data"][wc.genome]["source"] == "local",
-            then=lambda wc: local(config["data"][wc.genome]["local"]["fasta"]),
-            otherwise=rules.ncbi_datasets.output.fasta,
-        ),
+        lambda wc: genome_source(wc, filetype = "fasta")
     output:
         "results/{combined_genome}/fasta/{genome}.fasta",
     log:
@@ -99,11 +76,7 @@ rule get_fasta:
 
 rule get_gff:
     input:
-        branch(
-            lambda wc: config["data"][wc.genome]["source"] == "local",
-            then=lambda wc: local(config["data"][wc.genome]["local"]["gff"]),
-            otherwise=rules.ncbi_datasets.output.gff,
-        ),
+        lambda wc: genome_source(wc, filetype = "gff"),
     output:
         "results/{combined_genome}/gff/{genome}.gff",
     log:
