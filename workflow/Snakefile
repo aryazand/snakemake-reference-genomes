@@ -35,3 +35,5 @@ rule all:
     default_target: True
     input:
         all_asset_targets()
+
+containerize: "oras://ghcr.io/aryazand/snakemake-reference-genomes:latest"
