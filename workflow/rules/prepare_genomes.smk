@@ -1,3 +1,7 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# 1. Add prefix to FASTA and GFF if necessary
+# ─────────────────────────────────────────────────────────────────────────────
+
 rule add_prefix_to_fasta:
     """Prepend '<prefix>_' to every contig name in a reference FASTA."""
     input:
@@ -47,6 +51,10 @@ rule add_prefix_to_gff:
             }}
         ' {input} >{output} 2>{log}
         """
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 2. Concatenate Genome FASTAs and GFFs
+# ─────────────────────────────────────────────────────────────────────────────
 
 rule concatenate_reference:
     """Concatenate an arbitrary number of prefixed reference FASTAs."""
