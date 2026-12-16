@@ -30,3 +30,13 @@ genomes:
       minimap2: ""
       bwamem2: ""
       fai: ""
+  cmv:
+    species: ["cmv"]
+    prefix:
+      cmv: ""
+    asset: 
+      bowtie2: ""
+      star: ""
+      minimap2: ""
+      bwamem2: ""
+      fai: ""
